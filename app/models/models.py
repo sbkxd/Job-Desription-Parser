@@ -2,13 +2,14 @@
 
 import enum
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import (
     JSON,
     UUID,
     Boolean,
+    Date,
     DateTime,
     Enum,
     Float,
@@ -17,6 +18,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -489,4 +491,134 @@ class ToolExecution(Base):
         Index("ix_tool_executions_thread_id", "thread_id"),
         Index("ix_tool_executions_tool_name", "tool_name"),
         Index("ix_tool_executions_started_at", "started_at"),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Phase 3: Job Application Manager Models
+# ---------------------------------------------------------------------------
+
+
+class ApplicationStatus(str, enum.Enum):
+    SAVED = "SAVED"
+    NOT_APPLIED = "NOT_APPLIED"
+    APPLIED = "APPLIED"
+    ASSESSMENT = "ASSESSMENT"
+    INTERVIEW = "INTERVIEW"
+    OFFER = "OFFER"
+    REJECTED = "REJECTED"
+    WITHDRAWN = "WITHDRAWN"
+    EXPIRED = "EXPIRED"
+
+
+class JobApplication(Base):
+    """Represents a user's application lifecycle relationship with a canonical Job."""
+
+    __tablename__ = "job_applications"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[str] = mapped_column(String(256), nullable=False)
+    job_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("jobs.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    company_name: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    job_title: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    job_location: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    job_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    discovered_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    application_status: Mapped[ApplicationStatus] = mapped_column(
+        Enum(ApplicationStatus, values_callable=lambda x: [e.value for e in x]),
+        default=ApplicationStatus.SAVED,
+        nullable=False,
+    )
+    application_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    last_status_update: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    deadline: Mapped[date | None] = mapped_column(Date, nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    next_action: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    next_action_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    associated_resume_version_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    job: Mapped["Job"] = relationship("Job")
+    status_events: Mapped[list["ApplicationStatusEvent"]] = relationship(
+        "ApplicationStatusEvent",
+        back_populates="application",
+        cascade="all, delete-orphan",
+    )
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "job_id", name="uq_job_applications_user_job"),
+        Index("ix_job_applications_user_id", "user_id"),
+        Index("ix_job_applications_job_id", "job_id"),
+        Index("ix_job_applications_status", "application_status"),
+        Index("ix_job_applications_discovered_at", "discovered_at"),
+    )
+
+
+class ApplicationStatusEvent(Base):
+    """Immutable audit history of every status change on a JobApplication."""
+
+    __tablename__ = "application_status_events"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    job_application_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("job_applications.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    previous_status: Mapped[ApplicationStatus | None] = mapped_column(
+        Enum(ApplicationStatus, values_callable=lambda x: [e.value for e in x]),
+        nullable=True,
+    )
+    new_status: Mapped[ApplicationStatus] = mapped_column(
+        Enum(ApplicationStatus, values_callable=lambda x: [e.value for e in x]),
+        nullable=False,
+    )
+    event_timestamp: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    update_source: Mapped[str] = mapped_column(String(64), nullable=False)
+    actor: Mapped[str] = mapped_column(String(256), nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    execution_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("agent_executions.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+
+    application: Mapped["JobApplication"] = relationship(
+        "JobApplication", back_populates="status_events"
+    )
+
+    __table_args__ = (
+        Index(
+            "ix_application_status_events_app_id",
+            "job_application_id",
+        ),
+        Index(
+            "ix_application_status_events_timestamp",
+            "event_timestamp",
+        ),
     )

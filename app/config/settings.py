@@ -31,6 +31,13 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-3.5-flash-lite"
 
+    # Authentication (JWT)
+    JWT_SECRET_KEY: str = ""
+    JWT_ALGORITHM: str = "HS256"
+    JWT_ISSUER: str = ""
+    JWT_AUDIENCE: str = ""
+    ALLOW_DEV_AUTH_BYPASS: bool = False
+
     # Logging
     LOG_LEVEL: str = DEFAULT_LOG_LEVEL
     JSON_LOGS: bool = False
