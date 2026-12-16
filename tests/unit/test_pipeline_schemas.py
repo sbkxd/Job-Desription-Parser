@@ -1,8 +1,8 @@
 """Unit tests for Pipeline Schemas (Milestone 7.1)."""
 
 from app.orchestration.schemas.schemas import (
+    LLMResolution,
     MCPResponse,
-    MistralResolution,
     PipelinePdfRequest,
     PipelineResult,
     PipelineStageResult,
@@ -47,8 +47,8 @@ def test_pipeline_result_serialization() -> None:
     assert res.extraction == {}
 
 
-def test_mistral_resolution() -> None:
-    res = MistralResolution(
+def test_llm_resolution() -> None:
+    res = LLMResolution(
         selected_skill="Apache Spark",
         reason="Matches context",
         confidence=0.95,

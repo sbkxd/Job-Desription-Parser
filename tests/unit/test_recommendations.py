@@ -1,4 +1,4 @@
-"""Unit tests for the Mistral Resume Recommendations & Optimization Engine."""
+"""Unit tests for the Gemini Resume Recommendations & Optimization Engine."""
 
 import json
 import os
@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.presentation.schemas.job_intelligence import JobIntelligenceReport
 from app.recommendations.schemas.schemas import (
-    MistralRecommendationsResponse,
+    LLMRecommendationsResponse,
     ResumeOptimizationReport,
 )
 from app.recommendations.services.service import RecommendationService
@@ -70,9 +70,9 @@ def mock_job_report():
 
 @pytest.mark.asyncio
 async def test_recommendation_service(student_resume, mock_job_report):
-    """Verify that RecommendationService calls Mistral and returns a structured report."""
-    mock_mistral = mock.MagicMock()
-    mock_mistral_response = MistralRecommendationsResponse(
+    """Verify that RecommendationService calls Gemini and returns a structured report."""
+    mock_llm = mock.MagicMock()
+    mock_llm_response = LLMRecommendationsResponse(
         resume_improvements=[
             {
                 "type": "MISSING_SKILL",
@@ -91,9 +91,9 @@ async def test_recommendation_service(student_resume, mock_job_report):
         application_readiness_score=80,
         application_readiness_recommendation="Ready to apply.",
     )
-    mock_mistral.generate_structured = AsyncMock(return_value=mock_mistral_response)
+    mock_llm.generate_structured = AsyncMock(return_value=mock_llm_response)
 
-    service = RecommendationService(mistral_client=mock_mistral)
+    service = RecommendationService(llm_provider=mock_llm)
     report = await service.generate_recommendations(student_resume, mock_job_report)
 
     assert isinstance(report, ResumeOptimizationReport)
@@ -102,7 +102,7 @@ async def test_recommendation_service(student_resume, mock_job_report):
     assert report.tailored_summary == "Jane is an eager student TA with Python skills."
     assert len(report.resume_improvements) == 1
     assert report.resume_improvements[0].type == "MISSING_SKILL"
-    mock_mistral.generate_structured.assert_called_once()
+    mock_llm.generate_structured.assert_called_once()
 
 
 @pytest.mark.asyncio

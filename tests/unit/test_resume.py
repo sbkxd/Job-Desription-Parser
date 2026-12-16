@@ -40,7 +40,7 @@ def test_resume_parser(tmp_path):
 
 @pytest.mark.asyncio
 async def test_resume_extractor(student_resume_data):
-    """Verify that ResumeExtractor calls MistralClient and parses to schema."""
+    """Verify that ResumeExtractor calls LLMProvider and parses to schema."""
     mock_report = ResumeIntelligenceReport(**student_resume_data)
 
     mock_client = mock.MagicMock()

@@ -31,20 +31,20 @@ def test_review_router_conditions() -> None:
     # 1. High confidence path -> persistence
     state_high = {
         "review_result": {
-            "needs_mistral": False,
+            "needs_llm": False,
             "needs_review": False,
         }
     }
     assert review_router(state_high) == "persistence"
 
-    # 2. Low confidence path -> mistral
+    # 2. Low confidence path -> llm_resolution
     state_low = {
         "review_result": {
-            "needs_mistral": True,
+            "needs_llm": True,
             "needs_review": True,
         }
     }
-    assert review_router(state_low) == "mistral_resolution"
+    assert review_router(state_low) == "llm_resolution"
 
 
 @pytest.mark.asyncio
@@ -60,7 +60,7 @@ async def test_full_graph_execution_success(mock_db_session) -> None:
         "extraction_result": {},
         "normalization_result": {},
         "review_result": {},
-        "mistral_result": {},
+        "llm_result": {},
         "persistence_result": {},
         "errors": [],
         "execution_metadata": {},
@@ -134,10 +134,10 @@ async def test_full_graph_execution_success(mock_db_session) -> None:
             },
         }
         mock_review_eval.return_value = {
-            "review_result": {"needs_mistral": False, "needs_review": False},
+            "review_result": {"needs_llm": False, "needs_review": False},
             "execution_metadata": {
                 "review_eval_duration_ms": 5.0,
-                "needs_mistral": False,
+                "needs_llm": False,
                 "needs_review": False,
             },
         }
@@ -180,7 +180,7 @@ def test_api_pipeline_endpoints(mock_db_session) -> None:
                 }
             ]
         },
-        "review_result": {"needs_mistral": False, "needs_review": False},
+        "review_result": {"needs_llm": False, "needs_review": False},
         "persistence_result": {"job_id": str(job_id), "skill_ids": ["skill-uuid"]},
         "errors": [],
         "execution_metadata": {
