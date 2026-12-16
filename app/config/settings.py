@@ -45,7 +45,10 @@ class Settings(BaseSettings):
     JSON_LOGS: bool = False
 
     # CORS
-    ALLOWED_ORIGINS: list[str] = ["*"]
+    ALLOWED_ORIGINS: list[str] = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ]
 
     # ---------------------------------------------------------------------------
     # Computed / convenience properties
