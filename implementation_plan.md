@@ -1,74 +1,34 @@
-# Implementation Plan - Mistral Resume Optimization Engine (Phase 10)
+# Implementation Plan - CareerOS Multi-Agent Platform Migration
 
 ## Current Phase
-- **None** (All Phases Completed)
+- **Phase 1**: Migrate the Entire AI Infrastructure from Mistral to Google Gemini *(Complete)*
 
 ## Completed Phases
-- **Phase 10**: Mistral Resume Optimization Engine
-- **Phase 9**: Job ↔ Resume Compatibility Engine
-- **Phase 8**: Resume Ingestion & Resume Intelligence
-- **Phase 0 - 7 & 8A/9/10**: Previous JD Skill Extraction Pipeline implementation.
+- **Phase 1**: Gemini Provider Migration (`app/ai/`, `google-genai==3.10.0`, `gemini-3.5-flash-lite`, migrated JD fallback, Resume extraction, and Recommendations; removed `mistralai`).
+- **Legacy Phases 0 - 10**: JD Skill Extraction, ESCO Normalization, Review Queue, LangGraph JD Pipeline, Resume Intelligence, Compatibility Engine, and Mistral Recommendations.
+- **CareerOS Phase 0**: Repository Baseline & Architecture Review — documented in [docs/CAREEROS_ARCHITECTURE_AND_MIGRATION_PLAN.md](docs/CAREEROS_ARCHITECTURE_AND_MIGRATION_PLAN.md) and [PROJECT_COMPLETE_BREAKDOWN.md](PROJECT_COMPLETE_BREAKDOWN.md).
 
-
----
-
-## Goal Description
-We are building the Mistral Resume Optimization Engine. This module provides personalized suggestions to improve the resume for a specific job description. This is strictly advisory; the system must never rewrite facts, invent experience, or fabricate skills.
-
----
+## Remaining Phases
+1. **Phase 2**: Shared Agent Infrastructure & Persistence (`Landr` Orchestrator, `PostgresSaver`, `candidate_profiles`, `master_resumes`, `parsed_resume_facts`, `agent_executions`, `agent_audit_events`, fix `CompatibilityEngine` substring matching)
+3. **Phase 3**: Job Application Manager (`job_applications`, `application_status_history`, Application Manager Agent)
+4. **Phase 4**: Job Prioritisation (`prioritisation_evaluations`, Job Prioritisation Agent)
+5. **Phase 5**: Resume Tailoring (`tailored_resume_versions`, `resume_artifacts`, Jinja2 + LaTeX compiler, `FactInvariantVerifier`, Tailoring Agent w/ HITL & QA reflection)
+6. **Phase 6**: Resume Manager (version lineage, SHA-256 deduplication, semantic diffing, Resume Manager Agent)
+7. **Phase 7**: Frontend Integration (real SSE streaming, HITL modals, Diff & PDF preview, Application & Prioritisation views)
+8. **Phase 8**: Testing, Integration & Evaluation (`tests/integration/`, anti-fabrication & compile benchmarks, production Docker)
 
 ## Key Decisions
-1. **Scaffolding**:
-   Create `app/recommendations/` containing prompts, services, schemas.
-2. **Mistral AI Integration**:
-   We will pass Resume Intelligence, Job Intelligence, Compatibility Report, and Gap Analysis to Mistral AI using the `MistralClient` and the `mistral-small-latest` model.
-3. **Structured Outputs**:
-   We will define Pydantic schemas for the LLM output:
-   - `ImprovementSuggestion`: type (e.g. MISSING_SKILL, KEYWORD, EXPERIENCE, PROJECT, EDUCATION, CERTIFICATION), message (advisory details).
-   - `AtsRecommendation`: keyword, coverage_status (e.g. MISSING, LOW_COVERAGE), recommendation (details).
-   - `TailoredSummary`: summary text based strictly on existing resume content.
-   - `ApplicationReadiness`: readiness_score (int 0-100), recommendation (str).
-   - `ResumeOptimizationReport`: compatibility_score (from Phase 9), matched_skills, missing_skills, critical_gaps, strengths, resume_improvements, ats_recommendations, application_readiness.
-4. **API Endpoint**:
-   - `POST /api/v1/resume/recommendations` (and root `POST /resume/recommendations`): Accepts Resume Intelligence and Job Intelligence Reports (or parses them if files/URLs are given), calculates compatibility, calls Mistral to generate recommendations, and returns the combined output schema.
-
----
+1. **Reasoning vs. Execution Split**: Existing JD LangGraph, Resume PDF parsing, ESCO normalization, Compatibility scoring, and LaTeX compilation remain deterministic/reusable tools rather than independent LLM agents.
+2. **Database Reuse**: Existing `jobs`, `skills`, `job_skills`, `review_queue`, `processing_runs`, `pipeline_events`, and `audit_logs` are preserved; CareerOS adds only missing domain and agent-execution tables.
+3. **Anti-Fabrication**: Every tailored bullet must cite immutable `fact_code`s from `parsed_resume_facts` and pass deterministic entity/date/skill subset verification before QA semantic review.
 
 ## Risks
-1. **Fact Fabrication**: LLMs tend to invent skills or details to improve match scores. We will include strict instructions in the system prompts: "Never fabricate skills, projects, or experience not present in the candidate resume."
-2. **Latency**: Recommendations call LLMs, adding latency. We will reuse the async MistralClient structure with timeouts.
+- Un-fine-tuned `DebertaLoader` head in JD extraction (`app/extraction/models/deberta_loader.py`).
+- Small local ESCO dataset (36 skills in `esco_skills.json`).
+- Missing `google-genai`, `langgraph-checkpoint-postgres`, and LaTeX compiler (`tectonic`/`pdflatex`) in baseline environment.
+- No authentication or file/URL sandboxing in current API.
 
----
-
-## Proposed Changes
-
-### Recommendations Module
-
-#### [NEW] [schemas.py](file:///d:/Altrosyn%20-%20JD%20Parser/JD%20Parser/app/recommendations/schemas/schemas.py)
-Define Pydantic v2 schemas:
-- `ImprovementSuggestion`: type, message.
-- `AtsRecommendation`: keyword, coverage_status, recommendation.
-- `TailoredSummary`: summary.
-- `ApplicationReadiness`: readiness_score, recommendation.
-- `MistralRecommendationsResponse`: suggestions list, ats_recommendations list, tailored_summary, readiness_score, readiness_recommendation.
-- `ResumeOptimizationReport`: compatibility_score, matched_skills, missing_skills, critical_gaps, strengths, resume_improvements, ats_recommendations, application_readiness_score, tailored_summary.
-
-#### [NEW] [prompts.py](file:///d:/Altrosyn%20-%20JD%20Parser/JD%20Parser/app/recommendations/prompts/prompts.py)
-Define system and user prompts instructing Mistral AI to parse reports, analyze gaps, and format output.
-
-#### [NEW] [service.py](file:///d:/Altrosyn%20-%20JD%20Parser/JD%20Parser/app/recommendations/services/service.py)
-Implement `RecommendationService` orchestrating the comparison, calling Mistral, and compiling the unified output schema.
-
-#### [NEW] [recommendations_api.py](file:///d:/Altrosyn%20-%20JD%20Parser/JD%20Parser/app/api/v1/endpoints/recommendations_api.py)
-Implement `POST /resume/recommendations` endpoint. Register this router in `app/main.py` and `app/api/v1/router.py`.
-
----
-
-## Verification Plan
-
-### Automated Tests
-- Implement unit tests in `tests/unit/test_recommendations.py` covering:
-  - Prompt generation.
-  - LLM response parsing and structured formatting using mocked Mistral outputs.
-  - End-to-end service validation.
-  - API endpoint routing using `TestClient`.
+## Next Phase Goals (Phase 2)
+- Add `langgraph-checkpoint-postgres` and `CareerOSState` / `Landr` Orchestrator skeleton.
+- Implement `candidate_profiles`, `master_resumes`, `parsed_resume_facts`, `agent_executions`, and `agent_audit_events` tables via Alembic.
+- Fix `CompatibilityEngine._match_skills` substring matching and gate un-fine-tuned `DebertaLoader`.

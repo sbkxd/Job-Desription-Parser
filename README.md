@@ -3,12 +3,12 @@
 [![Python Version](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.110%2B-009688.svg?logo=fastapi)](https://fastapi.tiangolo.com/)
 [![LangGraph](https://img.shields.io/badge/LangGraph-Orchestration-orange.svg)](https://github.com/langchain-ai/langgraph)
-[![Mistral AI](https://img.shields.io/badge/Mistral%20AI-Mistral%20Small-7C3AED.svg)](https://mistral.ai/)
+[![Google Gemini](https://img.shields.io/badge/Google%20Gemini-gemini--3.5--flash--lite-4285F4.svg)](https://ai.google.dev/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%2B-336791.svg?logo=postgresql)](https://www.postgresql.org/)
 [![Docker](https://img.shields.io/badge/Docker-Enabled-2496ED.svg?logo=docker)](https://www.docker.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-> Transform unstructured Job Descriptions and Resumes into structured intelligence, analyze candidate compatibility, optimize ATS parameters, and generate personalized recommendations using deterministic NLP, LangGraph orchestration, ESCO Taxonomy normalization, and Mistral AI reasoning.
+> Transform unstructured Job Descriptions and Resumes into structured intelligence, analyze candidate compatibility, optimize ATS parameters, and generate personalized recommendations using deterministic NLP, LangGraph orchestration, ESCO Taxonomy normalization, and Google Gemini reasoning.
 
 ---
 
@@ -297,9 +297,9 @@ Raw Skill String: "Expert Javascript Developer"
 
 ---
 
-## 9. Mistral AI Integration
+## 9. Google Gemini AI Integration
 
-Mistral AI (using `mistral-small-latest`) acts as a structured reasoning advisor rather than a generative black-box parser. This keeps processing deterministic while providing high-quality analysis.
+Google Gemini (using `gemini-3.5-flash-lite` via the central `app/ai/` `GeminiProvider`) acts as a structured reasoning advisor rather than a generative black-box parser. This keeps processing deterministic while providing high-quality analysis.
 
 * **Ambiguous Skill Resolution:** Disambiguates contextual terms (e.g., distinguishing "Go" the language from general verbs) based on surrounding keywords.
 * **Low-Confidence Recovery:** Reviews elements tagged with low matching confidence to correct or suggest alternative ESCO taxonomy mappings.
@@ -497,7 +497,8 @@ The user interface is built as a single-page dashboard with responsive sub-views
    DB_NAME=jd_parser
    DB_USER=postgres
    DB_PASSWORD=postgres
-   MISTRAL_API_KEY=your_key_here
+   GEMINI_API_KEY=your_key_here
+   GEMINI_MODEL=gemini-3.5-flash-lite
    ```
 4. Run migrations:
    ```powershell

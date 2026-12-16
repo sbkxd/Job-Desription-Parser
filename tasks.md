@@ -1,22 +1,22 @@
-# Tasks - Mistral Resume Optimization Engine (Phase 10)
+# Tasks - CareerOS Multi-Agent Migration
 
 ## Pending
-*None*
+- [ ] Phase 2: Shared agent infrastructure & persistence (`CareerOS` Orchestrator, `PostgresSaver`, profiles/master resumes/facts/agent execution tables, fix `CompatibilityEngine`)
+- [ ] Phase 3: Job Application Manager (`job_applications`, `application_status_history`, Application Manager Agent)
+- [ ] Phase 4: Job Prioritisation (`prioritisation_evaluations`, Job Prioritisation Agent)
+- [ ] Phase 5: Resume Tailoring (LaTeX templates, `tectonic`/`pdflatex`, `FactInvariantVerifier`, Tailoring Agent + QA reflection)
+- [ ] Phase 6: Resume Manager (lineage governance, SHA-256 deduplication, version diffing)
+- [ ] Phase 7: Frontend integration (real SSE, HITL modals, Diff/PDF studio, Application & Prioritisation UI)
+- [ ] Phase 8: Testing & evaluation (`tests/integration/`, anti-fabrication & LaTeX benchmarks, Docker)
 
 ## In Progress
-*None*
+*None (Awaiting Phase 1 start)*
 
 ## Blocked
 *None*
 
 ## Completed
-- [x] Milestone 10.1: Scaffolding recommendations module and schemas
-- [x] Milestone 10.2: Resume Improvement Prompt Framework design
-- [x] Milestone 10.3: Suggestion Generation parsing
-- [x] Milestone 10.4: Section-Level Recommendations logic
-- [x] Milestone 10.5: ATS Optimization Heuristics
-- [x] Milestone 10.6: Resume Summary Generation grounding rules
-- [x] Milestone 10.7: Application Readiness Score aggregation
-- [x] API Endpoint: POST `/resume/recommendations`
-- [x] Testing: Student, Industry, DS, AI, and Backend resume comparison tests
-- [x] Phase Completion Tasks (checklist validation, Ruff, Black, MyPy, etc.)
+- [x] Phase 1: Gemini provider migration (`app/ai/`, `google-genai==3.10.0`, `gemini-3.5-flash-lite`, migrated all LLM workflows, removed `mistralai`)
+- [x] Phase 0: Complete repository inspection ([PROJECT_COMPLETE_BREAKDOWN.md](PROJECT_COMPLETE_BREAKDOWN.md))
+- [x] Phase 0: CareerOS target architecture, ER diagram, agent matrix, and 8-phase migration plan ([docs/CAREEROS_ARCHITECTURE_AND_MIGRATION_PLAN.md](docs/CAREEROS_ARCHITECTURE_AND_MIGRATION_PLAN.md))
+- [x] Legacy Phases 0 - 10: Baseline JD Skill Extraction, ESCO Normalization, Review Queue, LangGraph JD Pipeline, Resume Intelligence, Compatibility Engine, and Recommendations

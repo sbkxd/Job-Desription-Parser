@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-16
+
+### Added
+- **Central Google Gemini AI Provider (`app/ai/`)**: Implemented `LLMProvider` abstract interface, `GeminiProvider` (`google-genai==3.10.0`, `gemini-3.5-flash-lite`), `ResponseParser`, `PromptManager`, structured output validation, tool-calling helper (`generate_with_tools`), retry/backoff, rate-limit/timeout/safety error translation, thinking configuration, and `LLMInvocationAudit` metrics.
+- **Configuration & Env Template**: Added `GEMINI_API_KEY` and `GEMINI_MODEL` in `app/config/settings.py` and created `.env.example`.
+- **Testing**: Added `tests/unit/test_gemini_provider.py` covering structured outputs, tool calling, missing API key, rate limits, timeouts, safety refusals, schema edge cases, `llm_resolution_node`, and an optional `RUN_GEMINI_SMOKE_TESTS=true` smoke test.
+
+### Changed
+- **LangGraph JD Pipeline (`app/orchestration/`)**: Migrated `mistral_resolution_node` to `llm_resolution_node`, `PipelineState.mistral_result` to `llm_result`, and `review_router` to `needs_llm`.
+- **Resume Extraction & Recommendations**: Migrated `ResumeExtractor` and `RecommendationService` from `MistralClient` to `LLMProvider` (`get_llm_provider()`), preserving all output contracts (`ResumeIntelligenceReport`, `ResumeOptimizationReport`).
+- **Frontend & Docker**: Updated Gemini references in `frontend/` (`layout.tsx`, `page.tsx`, `Footer.tsx`, `InputSection.tsx`) and `docker-compose.yml`.
+
+### Removed
+- **Mistral Dependencies**: Uninstalled `mistralai`, removed `mistralai` from `pyproject.toml` and `requirements.txt`, removed `MISTRAL_API_KEY` from `Settings`, and deleted `app/orchestration/mistral/`, `app/orchestration/nodes/mistral_resolution_node.py`, and `tests/unit/test_mistral_client.py`.
+
 ## [0.15.0] - 2026-06-18
 
 ### Added
