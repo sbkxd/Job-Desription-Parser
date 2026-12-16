@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     DEBUG: bool = False
 
     # Database
+    DATABASE_URL: str | None = None
+    DATABASE_URL_UNPOOLED: str | None = None
     DB_HOST: str = "localhost"
     DB_PORT: int = DEFAULT_DB_PORT
     DB_NAME: str = "jd_parser"
@@ -49,9 +51,39 @@ class Settings(BaseSettings):
     # Computed / convenience properties
     # ---------------------------------------------------------------------------
 
+    @staticmethod
+    def _normalize_asyncpg_url(raw_url: str) -> str:
+        url = raw_url.strip()
+        if url.startswith("postgres://"):
+            url = "postgresql+asyncpg://" + url[len("postgres://") :]
+        elif url.startswith("postgresql://"):
+            url = "postgresql+asyncpg://" + url[len("postgresql://") :]
+        elif url.startswith("postgresql+psycopg://"):
+            url = "postgresql+asyncpg://" + url[len("postgresql+psycopg://") :]
+        url = url.replace("sslmode=require", "ssl=require")
+        url = (
+            url.replace("&channel_binding=require", "")
+            .replace("?channel_binding=require&", "?")
+            .replace("?channel_binding=require", "")
+        )
+        return url
+
+    @staticmethod
+    def _normalize_psycopg_url(raw_url: str) -> str:
+        url = raw_url.strip()
+        if url.startswith("postgres://"):
+            url = "postgresql+psycopg://" + url[len("postgres://") :]
+        elif url.startswith("postgresql://"):
+            url = "postgresql+psycopg://" + url[len("postgresql://") :]
+        elif url.startswith("postgresql+asyncpg://"):
+            url = "postgresql+psycopg://" + url[len("postgresql+asyncpg://") :]
+        return url
+
     @computed_field  # type: ignore[prop-decorator]
     @property
     def database_url(self) -> str:
+        if self.DATABASE_URL:
+            return self._normalize_asyncpg_url(self.DATABASE_URL)
         return (
             f"postgresql+asyncpg://{self.DB_USER}:{self.DB_PASSWORD}"
             f"@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"
@@ -60,6 +92,19 @@ class Settings(BaseSettings):
     @computed_field  # type: ignore[prop-decorator]
     @property
     def sync_database_url(self) -> str:
+        if self.DATABASE_URL:
+            return self._normalize_psycopg_url(self.DATABASE_URL)
+        return (
+            f"postgresql+psycopg://{self.DB_USER}:{self.DB_PASSWORD}"
+            f"@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"
+        )
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def alembic_database_url(self) -> str:
+        raw = self.DATABASE_URL_UNPOOLED or self.DATABASE_URL
+        if raw:
+            return self._normalize_psycopg_url(raw)
         return (
             f"postgresql+psycopg://{self.DB_USER}:{self.DB_PASSWORD}"
             f"@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"

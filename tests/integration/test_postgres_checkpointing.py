@@ -4,10 +4,15 @@ Skipped automatically unless RUN_POSTGRES_INTEGRATION_TESTS=true is set with a
 live PostgreSQL database configured via DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD.
 """
 
+import asyncio
 import os
+import sys
 import uuid
 
 import pytest
+
+if sys.platform == "win32":
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 from app.orchestration.checkpoints.postgres_checkpointer import (
     PostgresCheckpointerManager,
