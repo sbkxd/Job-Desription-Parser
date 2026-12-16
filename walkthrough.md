@@ -412,3 +412,23 @@ Run the recommendations unit test suite:
 ```bash
 .venv\Scripts\pytest tests/unit/test_recommendations.py -v
 ```
+
+---
+
+## Landr Phase 2: Persistent Multi-Agent Orchestration Infrastructure
+
+### What Was Built
+- **Typed Shared State (`app/orchestration/state/landr_state.py`)**: `LandrState` (`TypedDict`) with LangGraph reducers (`append_list`, `merge_dict`), `LandrStateModel` Pydantic validator/serializer, and `redact_sensitive_data()`.
+- **PostgreSQL Checkpointing (`app/orchestration/checkpoints/postgres_checkpointer.py`)**: `PostgresCheckpointerManager` using `AsyncPostgresSaver` (`langgraph-checkpoint-postgres`) + `AsyncConnectionPool`, wired into FastAPI lifespan in `app/main.py` (`MemorySaver` isolated to unit tests only).
+- **Persistent Database Models & Migration**: `AgentExecution`, `AgentAuditEvent`, `HumanApproval`, `ToolExecution` in `app/models/models.py` + Alembic migration `c2d3e4f5a6b7`.
+- **Central Tool Registry (`app/orchestration/tools/`)**: `CentralToolRegistry` enforcing duplicate rejection, Pydantic I/O validation, permission checks, timeouts, idempotency, and DB audit logging, demonstrated with `echo_diagnostic` and `sample_readiness_check`.
+- **Human-in-the-Loop Approval & Execution Monitoring (`app/orchestration/approvals/`, `app/orchestration/monitoring/`)**: `ApprovalService` + `ExecutionMonitorService` with strict user ownership, thread-binding, and duplicate/stale checks.
+- **Landr Orchestrator & Authenticated API (`app/orchestration/graph/landr_graph.py`, `landr_service.py`, `app/api/v1/endpoints/orchestration.py`)**: End-to-end demonstration workflow using `langgraph.types.interrupt()` and `Command(resume=...)` across approval and rejection paths.
+
+### How to Run & Test
+```powershell
+# From D:\Altrosyn - JD Parser\JD Parser
+.venv\Scripts\alembic upgrade head
+.venv\Scripts\uvicorn app.main:app --reload --port 8000
+.venv\Scripts\pytest tests/unit/test_landr_infrastructure.py -v
+```

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-16
+
+### Added
+- **Landr Shared State & PostgreSQL Checkpointing**: Added `LandrState` / `LandrStateModel` with reducers and `redact_sensitive_data()` (`app/orchestration/state/landr_state.py`), plus `PostgresCheckpointerManager` (`AsyncPostgresSaver` via `langgraph-checkpoint-postgres==3.3.0`) wired into `app/main.py` lifespan.
+- **Persistent Agent Database Models & Migration**: Added `AgentExecution`, `AgentAuditEvent`, `HumanApproval`, and `ToolExecution` in `app/models/models.py` with Alembic migration `c2d3e4f5a6b7`.
+- **Central Tool Registry (`app/orchestration/tools/`)**: Implemented `CentralToolRegistry` with Pydantic I/O validation, permission enforcement, timeouts, idempotency protection, and DB tool auditing, plus sample infrastructure tools (`echo_diagnostic`, `sample_readiness_check`).
+- **Human-in-the-Loop Approvals & Monitoring (`app/orchestration/approvals/`, `monitoring/`)**: Implemented `ApprovalService` (ownership, thread binding, duplicate/stale protection) and `ExecutionMonitorService` (17 audit event types, redacted metadata).
+- **Central Landr Orchestrator & Authenticated API**: Implemented `build_landr_orchestrator_graph` (`langgraph.types.interrupt` + `Command(resume=...)`), `LandrOrchestratorService`, `app/api/dependencies/auth.py`, and `/api/v1/orchestration/*` endpoints.
+- **Tests**: Added `tests/unit/test_landr_infrastructure.py` (11 unit & security tests) and `tests/integration/test_postgres_checkpointing.py` (restart-recovery integration test gated by `RUN_POSTGRES_INTEGRATION_TESTS=true`).
+
 ## [0.16.0] - 2026-12-16
 
 ### Added

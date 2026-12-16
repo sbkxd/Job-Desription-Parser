@@ -301,3 +301,98 @@ graph LR
 | `RecommendationService` | `app.recommendations.services.service` | Orchestrates the recommendations generation using Mistral AI, calculating targeted section-level suggestions and ATS optimization guidelines. |
 | `ResumeOptimizationReport` / `MistralRecommendationsResponse` | `app.recommendations.schemas.schemas` | Pydantic v2 response schemas representing optimization suggestions, ATS recommendations, tailored summary, and aggregated readiness score. |
 | `Recommendations Router` | `app.api.v1.endpoints.recommendations_api` | Exposes endpoints `POST /resume/recommendations` and `POST /api/v1/resume/recommendations`. |
+
+---
+
+## Landr – Multi-Agent Job Search & Offer Intelligence (Phase 2 Agent Infrastructure)
+
+### Central Orchestrator & Checkpointing Architecture
+```mermaid
+flowchart TB
+    Client(["Authenticated Client\n(X-User-Id / Bearer)"]) --> API["FastAPI /api/v1/orchestration/*\n(auth.py + orchestration.py)"]
+    API --> Service["LandrOrchestratorService\n(landr_service.py)"]
+    Service --> Graph["Landr Orchestrator StateGraph\n(landr_graph.py)"]
+    Graph <-->|"Short-term Thread State"| Checkpointer[("PostgreSQL AsyncPostgresSaver\n(postgres_checkpointer.py)")]
+    Graph --> Tools["CentralToolRegistry\n(Pydantic I/O, Perms, Timeout, Idempotency)"]
+    Graph --> Monitor["ExecutionMonitorService\n(Redacted Logs & DB Audit)"]
+    Graph -->|"langgraph.types.interrupt()"| Approval["ApprovalService\n(Ownership & Stale Checks)"]
+    Monitor & Approval & Tools --> PG[("PostgreSQL Long-Term Tables\nagent_executions, agent_audit_events,\nhuman_approvals, tool_executions")]
+```
+
+### LangGraph Execution & Human Approval Lifecycle
+```mermaid
+sequenceDiagram
+    participant User as Authenticated User
+    participant API as FastAPI /orchestration
+    participant Svc as LandrOrchestratorService
+    participant Graph as Landr StateGraph
+    participant PG as PostgreSQL (Checkpointer + Tables)
+
+    User->>API: POST /workflows/start
+    API->>Svc: start_workflow(user_id, objective)
+    Svc->>PG: Insert AgentExecution (RUNNING) + WORKFLOW_STARTED
+    Svc->>Graph: ainvoke(LandrState, thread_id)
+    Graph->>Graph: orchestrator_route -> demo_worker (CentralToolRegistry)
+    Graph->>Graph: approval_gate -> interrupt(payload)
+    Svc->>PG: Insert HumanApproval (PENDING) + WAITING_FOR_APPROVAL
+    API-->>User: 200 ExecutionResponse (pending_approval)
+
+    User->>API: POST /approvals/{id}/respond (approved=true|false)
+    API->>Svc: respond_and_resume(approval_id, user_id, approved)
+    Svc->>PG: Validate ownership & PENDING -> APPROVED/REJECTED
+    Svc->>Graph: ainvoke(Command(resume=...), thread_id)
+    Graph->>Graph: complete_action OR reject_action -> END
+    Svc->>PG: Finalize AgentExecution + WORKFLOW_COMPLETED
+    API-->>User: 200 ExecutionResponse (COMPLETED | CANCELLED)
+```
+
+### Phase 2 Database Entity Relationships
+```mermaid
+erDiagram
+    AGENT_EXECUTIONS ||--o{ AGENT_AUDIT_EVENTS : "emits"
+    AGENT_EXECUTIONS ||--o{ HUMAN_APPROVALS : "requests"
+    AGENT_EXECUTIONS ||--o{ TOOL_EXECUTIONS : "invokes"
+    AGENT_EXECUTIONS ||--o| AGENT_EXECUTIONS : "parent_execution"
+
+    AGENT_EXECUTIONS {
+        UUID id PK
+        string user_id
+        string thread_id
+        UUID parent_execution_id FK
+        string agent_name
+        string task_type
+        enum status "PENDING|RUNNING|WAITING_FOR_APPROVAL|WAITING_FOR_INPUT|COMPLETED|FAILED|CANCELLED"
+        json result_summary
+        datetime created_at
+    }
+    AGENT_AUDIT_EVENTS {
+        UUID id PK
+        UUID execution_id FK
+        string thread_id
+        string event_type
+        string agent_name
+        text description
+        json event_metadata
+        datetime timestamp
+    }
+    HUMAN_APPROVALS {
+        UUID id PK
+        UUID execution_id FK
+        string user_id
+        string thread_id
+        string approval_type
+        enum status "PENDING|APPROVED|REJECTED|EXPIRED|CANCELLED"
+        datetime requested_at
+        datetime responded_at
+    }
+    TOOL_EXECUTIONS {
+        UUID id PK
+        UUID execution_id FK
+        string thread_id
+        string tool_name
+        json input_summary
+        json output_summary
+        string status
+        float duration_ms
+    }
+```
