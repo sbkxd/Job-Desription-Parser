@@ -3,6 +3,7 @@
 import React from 'react';
 import Header from '../components/Header';
 import Hero from '../components/Hero';
+import ContinuousPipeline from '../components/ContinuousPipeline';
 import InputSection from '../components/InputSection';
 import PipelineVisualizer from '../components/PipelineVisualizer';
 import ResultsDashboard from '../components/ResultsDashboard';
@@ -23,6 +24,9 @@ export default function Home() {
       <main className="flex-1 pb-16">
         {/* Decorative Hero Panel */}
         <Hero />
+
+        {/* Primary Continuous 9-Stage Agentic Workflow */}
+        <ContinuousPipeline />
 
         {/* Input Panel Card */}
         <div className="relative z-10 -mt-16">

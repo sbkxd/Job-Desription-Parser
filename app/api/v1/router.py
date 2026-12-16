@@ -14,6 +14,7 @@ from app.api.v1.endpoints.recommendations_api import router as recommendations_r
 from app.api.v1.endpoints.resume_api import router as resume_router
 from app.api.v1.endpoints.review import router as review_router
 from app.api.v1.endpoints.tailoring import router as tailoring_router
+from app.api.v1.endpoints.workflow import router as workflow_router
 
 api_router = APIRouter()
 api_router.include_router(health_router, prefix="/health", tags=["Health"])
@@ -38,3 +39,4 @@ api_router.include_router(
 )
 api_router.include_router(applications_router)
 api_router.include_router(tailoring_router)
+api_router.include_router(workflow_router)

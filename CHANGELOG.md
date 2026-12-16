@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added (Phase 6 - Continuous End-to-End Agentic Workflow)
+- **Continuous Orchestration Service**: `app/orchestration/continuous/workflow.py` (`ContinuousWorkflowService`) unifying Master Resume PDF parsing (`extract_pdf_text`), compatibility scoring, Application Intake, Tailoring Strategy, Evidence-Backed Writing + QA, and LaTeX/PDF generation under a single `thread_id` and `execution_id`.
+- **Continuous Workflow API**: `/api/v1/workflow/start`, `/confirm-application`, `/approve-strategy`, and `/approve-final` in `app/api/v1/endpoints/workflow.py`.
+- **Unified 9-Stage Frontend Pipeline**: `frontend/src/components/ContinuousPipeline.tsx` integrated as the primary workflow at the top of `frontend/src/app/page.tsx`.
+
 ### Added (Phase 5 - Unified Frontend, Tectonic & Integration)
 - **Agent Activity & Execution Monitor UI**: Added `frontend/src/components/AgentActivity.tsx` wired to `/api/v1/orchestration/executions` for real persisted execution visibility.
 - **Unified Next.js Workspace**: Integrated `InputSection`, `PipelineVisualizer`, `ResultsDashboard`, `ApplicationTracker`, `ResumeTailoringStudio`, and `AgentActivity` in `frontend/src/app/page.tsx`.
