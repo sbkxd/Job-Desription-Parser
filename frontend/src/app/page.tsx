@@ -3,6 +3,7 @@
 import React from 'react';
 import Header from '../components/Header';
 import Hero from '../components/Hero';
+import AuthGate from '../components/AuthGate';
 import ContinuousPipeline from '../components/ContinuousPipeline';
 import InputSection from '../components/InputSection';
 import PipelineVisualizer from '../components/PipelineVisualizer';
@@ -25,8 +26,10 @@ export default function Home() {
         {/* Decorative Hero Panel */}
         <Hero />
 
-        {/* Primary Continuous 9-Stage Agentic Workflow */}
-        <ContinuousPipeline />
+        {/* Primary Continuous 9-Stage Agentic Workflow (Authenticated) */}
+        <AuthGate>
+          <ContinuousPipeline />
+        </AuthGate>
 
         {/* Input Panel Card */}
         <div className="relative z-10 -mt-16">

@@ -3,6 +3,7 @@
 from fastapi import APIRouter
 
 from app.api.v1.endpoints.applications import router as applications_router
+from app.api.v1.endpoints.auth import router as auth_router
 from app.api.v1.endpoints.compatibility_api import router as compatibility_router
 from app.api.v1.endpoints.extraction import router as extraction_router
 from app.api.v1.endpoints.health import router as health_router
@@ -17,6 +18,7 @@ from app.api.v1.endpoints.tailoring import router as tailoring_router
 from app.api.v1.endpoints.workflow import router as workflow_router
 
 api_router = APIRouter()
+api_router.include_router(auth_router)
 api_router.include_router(health_router, prefix="/health", tags=["Health"])
 api_router.include_router(
     preprocessing_router, prefix="/preprocess", tags=["Preprocessing"]

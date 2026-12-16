@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, Optional, Set
 
 import jwt
-from fastapi import Header, HTTPException, status
+from fastapi import Cookie, Header, HTTPException, status
 
 from app.config.environment import AppEnv
 from app.config.settings import get_settings
@@ -61,6 +61,7 @@ def _decode_jwt(token: str) -> str:
 async def get_current_user(
     authorization: Optional[str] = Header(default=None, alias="Authorization"),
     x_user_id: Optional[str] = Header(default=None, alias="X-User-Id"),
+    landr_session: Optional[str] = Cookie(default=None),
 ) -> AuthenticatedUser:
     """Verify caller identity via cryptographic JWT Bearer token.
 
@@ -79,6 +80,8 @@ async def get_current_user(
                 detail="Empty Bearer token.",
             )
         user_id = _decode_jwt(token)
+    elif landr_session:
+        user_id = _decode_jwt(landr_session)
     elif (
         x_user_id
         and x_user_id.strip()

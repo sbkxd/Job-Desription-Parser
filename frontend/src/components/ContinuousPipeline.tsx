@@ -46,7 +46,6 @@ const STAGES = [
 ];
 
 export default function ContinuousPipeline() {
-  const [token, setToken] = useState('');
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [companyName, setCompanyName] = useState('');
   const [jobTitle, setJobTitle] = useState('');
@@ -57,7 +56,7 @@ export default function ContinuousPipeline() {
 
   const handleStart = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token || !resumeFile) return;
+    if (!resumeFile) return;
     setLoading(true);
     setError(null);
     try {
@@ -69,7 +68,7 @@ export default function ContinuousPipeline() {
 
       const res = await fetch(`${API_BASE_URL}/workflow/start`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: 'include',
         body: formData,
       });
       if (!res.ok) throw new Error(await res.text());
@@ -82,15 +81,15 @@ export default function ContinuousPipeline() {
   };
 
   const handleConfirmApplication = async (statusValue: string) => {
-    if (!workflow || !token) return;
+    if (!workflow) return;
     setLoading(true);
     setError(null);
     try {
       const res = await fetch(`${API_BASE_URL}/workflow/confirm-application`, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           thread_id: workflow.thread_id,
@@ -113,15 +112,15 @@ export default function ContinuousPipeline() {
   };
 
   const handleStrategyApproval = async (approved: boolean) => {
-    if (!workflow || !token) return;
+    if (!workflow) return;
     setLoading(true);
     setError(null);
     try {
       const res = await fetch(`${API_BASE_URL}/workflow/approve-strategy`, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           thread_id: workflow.thread_id,
@@ -140,15 +139,15 @@ export default function ContinuousPipeline() {
   };
 
   const handleFinalApproval = async (approved: boolean) => {
-    if (!workflow || !token) return;
+    if (!workflow) return;
     setLoading(true);
     setError(null);
     try {
       const res = await fetch(`${API_BASE_URL}/workflow/approve-final`, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           thread_id: workflow.thread_id,
@@ -167,10 +166,9 @@ export default function ContinuousPipeline() {
   };
 
   const handleDownload = async (artifact: ArtifactItem) => {
-    if (!token) return;
     const res = await fetch(
       `${API_BASE_URL}/tailoring/artifacts/${artifact.id}/download`,
-      { headers: { Authorization: `Bearer ${token}` } }
+      { credentials: 'include' }
     );
     if (!res.ok) {
       setError(`Download failed: ${res.statusText}`);
@@ -199,13 +197,6 @@ export default function ContinuousPipeline() {
             Upload → Analyse → Track → Tailor → Download PDF
           </h2>
         </div>
-        <input
-          type="password"
-          placeholder="Bearer JWT Token"
-          value={token}
-          onChange={(e) => setToken(e.target.value)}
-          className="rounded-lg border border-border-dark bg-[#111113] px-3 py-1.5 text-xs text-white"
-        />
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
@@ -265,7 +256,7 @@ export default function ContinuousPipeline() {
           />
           <button
             type="submit"
-            disabled={loading || !token || !resumeFile}
+            disabled={loading || !resumeFile}
             className="rounded-lg bg-accent-primary px-5 py-2.5 text-xs font-semibold text-white disabled:opacity-40"
           >
             {loading ? 'Processing...' : 'Start Continuous Workflow'}
