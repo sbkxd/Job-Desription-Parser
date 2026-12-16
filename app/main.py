@@ -11,6 +11,9 @@ from app.config.settings import get_settings
 from app.database.engine import create_db_engine, dispose_engine
 from app.logging.logger import configure_logging
 from app.logging.middleware import LoggingMiddleware
+from app.orchestration.checkpoints.postgres_checkpointer import (
+    PostgresCheckpointerManager,
+)
 
 logger = structlog.get_logger(__name__)
 settings = get_settings()
@@ -33,10 +36,22 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     engine = await create_db_engine(settings)
     app.state.db_engine = engine
 
+    # Initialize persistent LangGraph PostgreSQL checkpointer
+    checkpointer_manager = PostgresCheckpointerManager(settings)
+    try:
+        await checkpointer_manager.initialize(setup_tables=True)
+    except Exception as exc:
+        log.warning(
+            "postgres_checkpointer_init_skipped",
+            error=str(exc),
+        )
+    app.state.checkpointer_manager = checkpointer_manager
+
     log.info("database_engine_initialized")
     yield
 
     # Teardown
+    await checkpointer_manager.close()
     await dispose_engine(engine)
     log.info("application_shutdown")
 

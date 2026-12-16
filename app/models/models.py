@@ -14,6 +14,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Index,
+    Integer,
     String,
     Text,
     func,
@@ -283,3 +284,209 @@ class AuditLog(Base):
     job: Mapped["Job"] = relationship("Job", back_populates="audit_logs")
 
     __table_args__ = (Index("ix_audit_logs_job_id", "job_id"),)
+
+
+# ---------------------------------------------------------------------------
+# Phase 2: Landr Multi-Agent Orchestration Persistence Models
+# ---------------------------------------------------------------------------
+
+
+class AgentExecutionStatus(str, enum.Enum):
+    PENDING = "PENDING"
+    RUNNING = "RUNNING"
+    WAITING_FOR_APPROVAL = "WAITING_FOR_APPROVAL"
+    WAITING_FOR_INPUT = "WAITING_FOR_INPUT"
+    COMPLETED = "COMPLETED"
+    FAILED = "FAILED"
+    CANCELLED = "CANCELLED"
+
+
+class HumanApprovalStatus(str, enum.Enum):
+    PENDING = "PENDING"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+    EXPIRED = "EXPIRED"
+    CANCELLED = "CANCELLED"
+
+
+class AgentExecution(Base):
+    """Represents an individual Landr agent or orchestrator workflow execution."""
+
+    __tablename__ = "agent_executions"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[str] = mapped_column(String(256), nullable=False)
+    thread_id: Mapped[str] = mapped_column(String(256), nullable=False)
+    parent_execution_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("agent_executions.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    agent_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    task_type: Mapped[str] = mapped_column(String(128), nullable=False)
+    input_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[AgentExecutionStatus] = mapped_column(
+        Enum(AgentExecutionStatus, values_callable=lambda x: [e.value for e in x]),
+        default=AgentExecutionStatus.PENDING,
+        nullable=False,
+    )
+    started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    duration_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    model_identifier: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    prompt_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    completion_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    total_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    error_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    result_summary: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    # Relationships
+    audit_events: Mapped[list["AgentAuditEvent"]] = relationship(
+        "AgentAuditEvent", back_populates="execution", cascade="all, delete-orphan"
+    )
+    approvals: Mapped[list["HumanApproval"]] = relationship(
+        "HumanApproval", back_populates="execution", cascade="all, delete-orphan"
+    )
+    tool_executions: Mapped[list["ToolExecution"]] = relationship(
+        "ToolExecution", back_populates="execution", cascade="all, delete-orphan"
+    )
+
+    __table_args__ = (
+        Index("ix_agent_executions_user_id", "user_id"),
+        Index("ix_agent_executions_thread_id", "thread_id"),
+        Index("ix_agent_executions_status", "status"),
+        Index("ix_agent_executions_created_at", "created_at"),
+    )
+
+
+class AgentAuditEvent(Base):
+    """Observable, redacted audit event emitted during agent execution."""
+
+    __tablename__ = "agent_audit_events"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    execution_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("agent_executions.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    thread_id: Mapped[str] = mapped_column(String(256), nullable=False)
+    event_type: Mapped[str] = mapped_column(String(128), nullable=False)
+    agent_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    event_metadata: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    timestamp: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    execution: Mapped["AgentExecution"] = relationship(
+        "AgentExecution", back_populates="audit_events"
+    )
+
+    __table_args__ = (
+        Index("ix_agent_audit_events_execution_id", "execution_id"),
+        Index("ix_agent_audit_events_thread_id", "thread_id"),
+        Index("ix_agent_audit_events_event_type", "event_type"),
+        Index("ix_agent_audit_events_timestamp", "timestamp"),
+    )
+
+
+class HumanApproval(Base):
+    """Persistent human-in-the-loop approval request bound to an execution & thread."""
+
+    __tablename__ = "human_approvals"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    execution_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("agent_executions.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    user_id: Mapped[str] = mapped_column(String(256), nullable=False)
+    thread_id: Mapped[str] = mapped_column(String(256), nullable=False)
+    approval_type: Mapped[str] = mapped_column(String(128), nullable=False)
+    requested_action: Mapped[str] = mapped_column(Text, nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    context_summary: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    status: Mapped[HumanApprovalStatus] = mapped_column(
+        Enum(HumanApprovalStatus, values_callable=lambda x: [e.value for e in x]),
+        default=HumanApprovalStatus.PENDING,
+        nullable=False,
+    )
+    requested_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    responded_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    responding_user_id: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    user_comments: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    execution: Mapped["AgentExecution"] = relationship(
+        "AgentExecution", back_populates="approvals"
+    )
+
+    __table_args__ = (
+        Index("ix_human_approvals_execution_id", "execution_id"),
+        Index("ix_human_approvals_user_id", "user_id"),
+        Index("ix_human_approvals_thread_id", "thread_id"),
+        Index("ix_human_approvals_status", "status"),
+    )
+
+
+class ToolExecution(Base):
+    """Persistent record of a single registered tool invocation."""
+
+    __tablename__ = "tool_executions"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    execution_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("agent_executions.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    thread_id: Mapped[str] = mapped_column(String(256), nullable=False)
+    tool_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    input_summary: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    output_summary: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    status: Mapped[str] = mapped_column(String(64), nullable=False, default="started")
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    duration_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    error_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    execution: Mapped["AgentExecution"] = relationship(
+        "AgentExecution", back_populates="tool_executions"
+    )
+
+    __table_args__ = (
+        Index("ix_tool_executions_execution_id", "execution_id"),
+        Index("ix_tool_executions_thread_id", "thread_id"),
+        Index("ix_tool_executions_tool_name", "tool_name"),
+        Index("ix_tool_executions_started_at", "started_at"),
+    )

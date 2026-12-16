@@ -6,6 +6,7 @@ from app.api.v1.endpoints.compatibility_api import router as compatibility_route
 from app.api.v1.endpoints.extraction import router as extraction_router
 from app.api.v1.endpoints.health import router as health_router
 from app.api.v1.endpoints.normalization import router as normalization_router
+from app.api.v1.endpoints.orchestration import router as orchestration_router
 from app.api.v1.endpoints.pipeline import router as pipeline_router
 from app.api.v1.endpoints.preprocessing import router as preprocessing_router
 from app.api.v1.endpoints.recommendations_api import router as recommendations_router
@@ -29,4 +30,7 @@ api_router.include_router(
 )
 api_router.include_router(
     recommendations_router, prefix="/resume", tags=["Recommendations"]
+)
+api_router.include_router(
+    orchestration_router, prefix="/orchestration", tags=["Orchestration"]
 )
