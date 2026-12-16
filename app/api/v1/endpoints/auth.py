@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 from datetime import datetime, timedelta, timezone
 
 import jwt
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field
 
 from app.api.dependencies.auth import AuthenticatedUser, get_current_user
@@ -15,9 +17,18 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 SESSION_COOKIE_NAME = "landr_session"
 
+# Default local/demo account (PBKDF2-HMAC-SHA256)
+_DEMO_SALT = b"landr-auth-salt-v1"
+_DEMO_USERS: dict[str, bytes] = {
+    "admin@landr.local": hashlib.pbkdf2_hmac(
+        "sha256", b"Landr@2026!", _DEMO_SALT, 100_000
+    ),
+}
+
 
 class LoginRequest(BaseModel):
     user_id: str = Field(..., min_length=1, max_length=256)
+    password: str = Field(..., min_length=1, max_length=256)
 
 
 class AuthStatusResponse(BaseModel):
@@ -27,7 +38,18 @@ class AuthStatusResponse(BaseModel):
 
 @router.post("/login", response_model=AuthStatusResponse)
 async def login(payload: LoginRequest, response: Response) -> AuthStatusResponse:
-    """Issue a signed JWT and set it in an HttpOnly session cookie."""
+    """Verify credentials, issue a signed JWT, and set an HttpOnly session cookie."""
+    uid = payload.user_id.strip()
+    expected_hash = _DEMO_USERS.get(uid)
+    actual_hash = hashlib.pbkdf2_hmac(
+        "sha256", payload.password.encode("utf-8"), _DEMO_SALT, 100_000
+    )
+    if expected_hash is None or not hmac.compare_digest(expected_hash, actual_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid user ID or password.",
+        )
+
     settings = get_settings()
     now = datetime.now(timezone.utc)
     claims: dict[str, object] = {

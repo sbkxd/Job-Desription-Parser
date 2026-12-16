@@ -13,6 +13,7 @@ export default function AuthGate({ children }: AuthGateProps) {
   const [userId, setUserId] = useState<string | null>(null);
   const [checking, setChecking] = useState(true);
   const [loginInput, setLoginInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,7 +50,10 @@ export default function AuthGate({ children }: AuthGateProps) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ user_id: loginInput.trim() }),
+        body: JSON.stringify({
+          user_id: loginInput.trim(),
+          password: passwordInput,
+        }),
       });
       if (!res.ok) {
         throw new Error(await res.text());
@@ -57,6 +61,7 @@ export default function AuthGate({ children }: AuthGateProps) {
       const data = await res.json();
       setUserId(data.user_id);
       setLoginInput('');
+      setPasswordInput('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign in failed');
     } finally {
@@ -107,7 +112,15 @@ export default function AuthGate({ children }: AuthGateProps) {
             required
             value={loginInput}
             onChange={(e) => setLoginInput(e.target.value)}
-            placeholder="Enter your email or user ID (e.g. alice@example.com)"
+            placeholder="User ID (e.g. admin@landr.local)"
+            className="w-full rounded-lg border border-border-dark bg-background px-3 py-2 text-xs text-white"
+          />
+          <input
+            type="password"
+            required
+            value={passwordInput}
+            onChange={(e) => setPasswordInput(e.target.value)}
+            placeholder="Password"
             className="w-full rounded-lg border border-border-dark bg-background px-3 py-2 text-xs text-white"
           />
           <button
