@@ -8,6 +8,7 @@ import PipelineVisualizer from '../components/PipelineVisualizer';
 import ResultsDashboard from '../components/ResultsDashboard';
 import ApplicationTracker from '../components/ApplicationTracker';
 import ResumeTailoringStudio from '../components/ResumeTailoringStudio';
+import AgentActivity from '../components/AgentActivity';
 import Footer from '../components/Footer';
 
 export default function Home() {
@@ -39,6 +40,9 @@ export default function Home() {
 
         {/* Landr Resume Tailoring Studio */}
         <ResumeTailoringStudio />
+
+        {/* Landr Agent Activity & Execution Monitor */}
+        <AgentActivity />
 
         {/* Core Features Overview Section (Required navigation anchors) */}
         <section id="features-section" className="mx-auto max-w-5xl px-4 py-16 border-t border-border-dark scroll-mt-20">

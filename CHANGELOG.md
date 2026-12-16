@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added (Phase 5 - Unified Frontend, Tectonic & Integration)
+- **Agent Activity & Execution Monitor UI**: Added `frontend/src/components/AgentActivity.tsx` wired to `/api/v1/orchestration/executions` for real persisted execution visibility.
+- **Unified Next.js Workspace**: Integrated `InputSection`, `PipelineVisualizer`, `ResultsDashboard`, `ApplicationTracker`, `ResumeTailoringStudio`, and `AgentActivity` in `frontend/src/app/page.tsx`.
+- **Tectonic PDF Compiler**: Installed `tectonic 0.15.0` into `.venv/Scripts/tectonic.exe` for sandboxed `.tex` -> `.pdf` compilation.
+
 ### Added (Phase 4 - Agentic Resume Tailoring)
 - **Evidence & Provenance**: `ResumeFact`, `TailoringSession`, `TailoringStrategy`, `TailoredResume`, and `ResumeArtifact` models in `app/models/models.py` with Alembic migration `e4f5a6b7c8d9_add_resume_tailoring_models.py` (applied to Neon PostgreSQL).
 - **Deterministic Evidence Validation**: `EvidenceValidationService` in `app/tailoring/evidence.py` ensuring every generated claim references owned, valid `ResumeFact` records or user-approved clarifications.
