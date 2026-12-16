@@ -151,7 +151,7 @@ export default function InputSection() {
       updateStage('compatibility', 'success', 'Calculated weighted compatibility metrics.');
 
       // 5. Recommendations
-      updateStage('recommendations', 'processing', 'Generating Mistral AI resume optimization suggestions...');
+      updateStage('recommendations', 'processing', 'Generating Gemini AI resume optimization suggestions...');
       const recommendationData = await ApiService.getRecommendations(resumeData, jobData);
       setRecommendationReport(recommendationData);
 

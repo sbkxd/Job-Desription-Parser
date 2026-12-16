@@ -70,7 +70,7 @@ class PipelineService:
             "extraction_result": {},
             "normalization_result": {},
             "review_result": {},
-            "mistral_result": {},
+            "llm_result": {},
             "persistence_result": {},
             "errors": [],
             "execution_metadata": {},
@@ -95,7 +95,7 @@ class PipelineService:
                 ("extract", "extraction_duration_ms", "node_extract_success"),
                 ("normalize", "normalization_duration_ms", "node_normalize_success"),
                 ("review_eval", "review_eval_duration_ms", None),
-                ("mistral_resolution", "mistral_resolution_duration_ms", None),
+                ("llm_resolution", "llm_resolution_duration_ms", None),
                 ("review_queue", "review_queue_duration_ms", None),
                 ("persistence", "persistence_duration_ms", "node_persist_success"),
             ]

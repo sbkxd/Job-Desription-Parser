@@ -9,24 +9,17 @@ from app.orchestration.state.state import PipelineState
 
 
 async def review_queue_node(state: PipelineState) -> Dict[str, Any]:
-    """Prepare and record the review queue details, merging Ollama suggestions.
-
-    Args:
-        state: The current PipelineState.
-
-    Returns:
-        State updates containing review_result and execution_metadata.
-    """
+    """Prepare and record the review queue details, merging LLM suggestions."""
     start_time = time.perf_counter()
     review_res = state.get("review_result") or {}
     flagged_skills = list(review_res.get("flagged_skills") or [])
-    mistral_res = state.get("mistral_result") or {}
-    resolutions = mistral_res.get("resolutions") or []
+    llm_res = state.get("llm_result") or {}
+    resolutions = llm_res.get("resolutions") or []
 
     # Map resolutions by raw skill name for fast matching
     resolutions_map = {r["raw_skill"].lower(): r for r in resolutions}
 
-    # Merge Ollama suggestions into the flagged reasons list
+    # Merge LLM suggestions into the flagged reasons list
     merged_skills = []
     for fs in flagged_skills:
         raw_name = fs.get("raw_skill", "")

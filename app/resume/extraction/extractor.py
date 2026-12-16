@@ -1,7 +1,9 @@
-"""Resume extraction using Mistral AI client."""
+"""Resume extraction using the central Gemini AI provider."""
 
+from typing import Optional
+
+from app.ai import LLMProvider, get_llm_provider
 from app.logging.logger import get_logger
-from app.orchestration.mistral.mistral_client import MistralClient
 from app.resume.schemas.schemas import ResumeIntelligenceReport
 
 logger = get_logger(__name__)
@@ -68,13 +70,13 @@ Ensure all fields conform EXACTLY to this nested structure. Do NOT output "profi
 
 
 class ResumeExtractor:
-    """Uses Mistral LLM to extract structured sections and info from raw resume text."""
+    """Uses the central LLM provider (Gemini) to extract structured info from raw resume text."""
 
-    def __init__(self, client: MistralClient | None = None) -> None:
-        self.client = client or MistralClient()
+    def __init__(self, client: Optional[LLMProvider] = None) -> None:
+        self.client = client or get_llm_provider()
 
     async def extract(self, text: str) -> ResumeIntelligenceReport:
-        """Extract structured resume data from raw text using Mistral.
+        """Extract structured resume data from raw text using Gemini.
 
         Args:
             text: Raw resume text.
@@ -82,7 +84,7 @@ class ResumeExtractor:
         Returns:
             Structured ResumeIntelligenceReport with raw skills extracted.
         """
-        logger.info("Sending resume text to Mistral for structured extraction")
+        logger.info("Sending resume text to Gemini for structured extraction")
 
         prompt = f"Resume text to parse:\n\n{text}"
 
@@ -93,8 +95,8 @@ class ResumeExtractor:
                 system_prompt=SYSTEM_PROMPT,
                 prompt_version="resume_extraction_v1",
             )
-            logger.info("Successfully extracted resume data using Mistral")
+            logger.info("Successfully extracted resume data using Gemini")
             return report
         except Exception as e:
-            logger.error("Mistral resume extraction failed", error=str(e))
+            logger.error("Gemini resume extraction failed", error=str(e))
             raise RuntimeError(f"Error during resume extraction: {str(e)}") from e

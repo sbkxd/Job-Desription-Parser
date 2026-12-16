@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 
 def review_router(
     state: PipelineState,
-) -> Literal["mistral_resolution", "persistence"]:
+) -> Literal["llm_resolution", "persistence"]:
     """Conditional router that checks state confidence status.
 
     Args:
@@ -20,10 +20,10 @@ def review_router(
         The string name of the next node to execute.
     """
     review_res = state.get("review_result") or {}
-    needs_mistral = review_res.get("needs_mistral", False)
+    needs_llm = bool(review_res.get("needs_llm", False))
 
-    logger.info("Routing decision: needs_mistral = %s", needs_mistral)
+    logger.info("Routing decision: needs_llm = %s", needs_llm)
 
-    if needs_mistral:
-        return "mistral_resolution"
+    if needs_llm:
+        return "llm_resolution"
     return "persistence"

@@ -34,9 +34,9 @@ class PipelineState(TypedDict):
     """Canonical ESCO normalized mapping and scores."""
 
     review_result: Dict[str, Any]
-    """Flagged validation results: confidence status, review reason, needs_ollama/review flags."""
+    """Flagged validation results: confidence status, review reason, needs_llm/review flags."""
 
-    mistral_result: Dict[str, Any]
+    llm_result: Dict[str, Any]
     """Fallback LLM-based disambiguation and resolution suggestions."""
 
     db: Any

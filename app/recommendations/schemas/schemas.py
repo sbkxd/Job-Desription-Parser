@@ -1,4 +1,4 @@
-"""Pydantic schemas for Mistral Resume Optimization Engine."""
+"""Pydantic schemas for Gemini Resume Optimization Engine."""
 
 from typing import List
 
@@ -42,8 +42,8 @@ class ApplicationReadiness(BaseModel):
     recommendation: str = Field(..., description="Summary advice regarding readiness.")
 
 
-class MistralRecommendationsResponse(BaseModel):
-    """Structured response schema returned directly from Mistral LLM."""
+class LLMRecommendationsResponse(BaseModel):
+    """Structured response schema returned from the central LLM provider."""
 
     resume_improvements: List[ImprovementSuggestion] = Field(
         default_factory=list, description="Advisory suggestions for resume sections."

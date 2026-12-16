@@ -1,4 +1,4 @@
-"""System and user prompts for Mistral Resume Optimization."""
+"""System and user prompts for Gemini Resume Optimization."""
 
 SYSTEM_PROMPT = """You are an expert ATS optimization advisor and career coach.
 Analyze the provided Resume Intelligence, Job Intelligence, Compatibility Report, and Gap Analysis.

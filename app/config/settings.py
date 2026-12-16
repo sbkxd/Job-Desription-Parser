@@ -27,8 +27,9 @@ class Settings(BaseSettings):
     DB_USER: str = "postgres"
     DB_PASSWORD: str = "postgres"
 
-    # API Keys
-    MISTRAL_API_KEY: str = ""
+    # API Keys & AI Provider
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
 
     # Logging
     LOG_LEVEL: str = DEFAULT_LOG_LEVEL

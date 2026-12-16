@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "JD Skill Intelligence Platform | AI-Powered Skill Extraction",
-  description: "Extract required and preferred skills, seniority, experience range, and normalized ESCO taxonomy mappings from job descriptions using Mistral AI and LangGraph orchestration.",
+  title: "Landr | Multi-Agent Job Search & Offer Intelligence",
+  description: "Extract required and preferred skills, seniority, experience range, and normalized ESCO taxonomy mappings from job descriptions using Google Gemini and LangGraph orchestration.",
   keywords: ["Job Description Parser", "Skill Extraction", "ESCO Mapping", "Talent Intelligence", "AI Recruitment"],
 };
 

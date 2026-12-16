@@ -15,7 +15,7 @@ export default function Footer() {
               <span className="font-semibold text-white">JD Skill Intelligence Platform</span>
             </div>
             <p className="text-zinc-500">
-              © {new Date().getFullYear()} Altrosyn. Powered by Mistral AI, LangGraph, and ESCO Taxonomy.
+              © {new Date().getFullYear()} Altrosyn. Powered by Google Gemini, LangGraph, and ESCO Taxonomy.
             </p>
           </div>
 
@@ -30,7 +30,7 @@ export default function Footer() {
               <span>LangGraph Orchestrator</span>
             </div>
             <div className="flex items-center space-x-1 border border-border-dark bg-[#111113] px-2 py-1 rounded">
-              <span>Mistral-Small-Latest</span>
+              <span>Gemini-3.5-Flash-Lite</span>
             </div>
           </div>
 

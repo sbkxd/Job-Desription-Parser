@@ -36,13 +36,36 @@ class PipelineResult(BaseModel):
     extraction: Dict[str, Any] = Field(default_factory=dict)
     normalization: Dict[str, Any] = Field(default_factory=dict)
     review: Dict[str, Any] = Field(default_factory=dict)
-    mistral: Dict[str, Any] = Field(default_factory=dict)
+    llm: Dict[str, Any] = Field(default_factory=dict)
     errors: List[str] = Field(default_factory=list)
     execution_metadata: Dict[str, Any] = Field(default_factory=dict)
 
 
-class MistralResolution(BaseModel):
-    """Structuring the schema of Mistral LLM resolution outputs."""
+class AmbiguousSkillSchema(BaseModel):
+    """Schema for resolving ambiguous taxonomy matches."""
+
+    selected_skill: Optional[str] = Field(
+        default=None,
+        description="The selected canonical candidate match from the provided list, or null if none fit.",
+    )
+    reason: str = Field(
+        description="Reasoning process for selecting or rejecting the candidates based on context."
+    )
+
+
+class ReviewAssistanceSchema(BaseModel):
+    """Schema for out-of-taxonomy review support."""
+
+    category: str = Field(
+        description="The suggested category/grouping for this new out-of-taxonomy skill."
+    )
+    confidence: float = Field(
+        description="Confidence score between 0.0 and 1.0 representing the quality of the classification."
+    )
+
+
+class LLMResolution(BaseModel):
+    """Structuring the schema of LLM resolution outputs."""
 
     selected_skill: str
     reason: str

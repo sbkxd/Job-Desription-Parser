@@ -1,15 +1,15 @@
-"""Service layer coordinating Mistral Resume Recommendations and Optimization."""
+"""Service layer coordinating Gemini Resume Recommendations and Optimization."""
 
 import time
 from typing import Optional
 
+from app.ai import LLMProvider, get_llm_provider
 from app.compatibility.services.service import CompatibilityService
 from app.logging.logger import get_logger
-from app.orchestration.mistral.mistral_client import MistralClient
 from app.presentation.schemas.job_intelligence import JobIntelligenceReport
 from app.recommendations.prompts.prompts import SYSTEM_PROMPT, USER_PROMPT_TEMPLATE
 from app.recommendations.schemas.schemas import (
-    MistralRecommendationsResponse,
+    LLMRecommendationsResponse,
     ResumeOptimizationReport,
 )
 from app.resume.schemas.schemas import ResumeIntelligenceReport
@@ -18,20 +18,20 @@ logger = get_logger(__name__)
 
 
 class RecommendationService:
-    """Orchestrates the Mistral-based resume optimization suggestions."""
+    """Orchestrates the Gemini-based resume optimization suggestions."""
 
     def __init__(
         self,
-        mistral_client: Optional[MistralClient] = None,
+        llm_provider: Optional[LLMProvider] = None,
         compatibility_service: Optional[CompatibilityService] = None,
     ) -> None:
-        self.mistral_client = mistral_client or MistralClient()
+        self.llm_provider = llm_provider or get_llm_provider()
         self.compatibility_service = compatibility_service or CompatibilityService()
 
     async def generate_recommendations(
         self, resume: ResumeIntelligenceReport, job: JobIntelligenceReport
     ) -> ResumeOptimizationReport:
-        """Analyze compatibility and call Mistral to generate resume optimization recommendations.
+        """Analyze compatibility and call Gemini to generate resume optimization recommendations.
 
         Args:
             resume: The candidate's pre-parsed resume intelligence.
@@ -60,11 +60,11 @@ class RecommendationService:
                 compatibility_json=compatibility_json,
             )
 
-            # 3. Request structured recommendations from Mistral
-            logger.info("Invoking Mistral for structured recommendations")
-            mistral_resp = await self.mistral_client.generate_structured(
+            # 3. Request structured recommendations from Gemini
+            logger.info("Invoking Gemini for structured recommendations")
+            llm_resp = await self.llm_provider.generate_structured(
                 prompt=user_prompt,
-                schema=MistralRecommendationsResponse,
+                schema=LLMRecommendationsResponse,
                 system_prompt=SYSTEM_PROMPT,
                 prompt_version="resume_optimization_v1",
             )
@@ -76,11 +76,11 @@ class RecommendationService:
                 missing_skills=compat_report.skill_match.missing,
                 critical_gaps=compat_report.gap_analysis.critical_gaps,
                 strengths=compat_report.strength_analysis.strong_matches,
-                resume_improvements=mistral_resp.resume_improvements,
-                ats_recommendations=mistral_resp.ats_recommendations,
-                application_readiness_score=mistral_resp.application_readiness_score,
-                application_readiness_recommendation=mistral_resp.application_readiness_recommendation,
-                tailored_summary=mistral_resp.tailored_summary,
+                resume_improvements=llm_resp.resume_improvements,
+                ats_recommendations=llm_resp.ats_recommendations,
+                application_readiness_score=llm_resp.application_readiness_score,
+                application_readiness_recommendation=llm_resp.application_readiness_recommendation,
+                tailored_summary=llm_resp.tailored_summary,
             )
 
             duration_ms = (time.perf_counter() - start_time) * 1000.0

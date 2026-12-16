@@ -61,7 +61,7 @@ export default function Home() {
               <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-success-bg/10 text-success-bg font-mono text-xs">03</span>
               <h4 className="font-bold text-white text-sm">Confidence & Quality Queue</h4>
               <p className="text-xs text-text-secondary leading-relaxed">
-                Mistral validation for low-confidence skills with automatic flags for human audit queues.
+                Gemini validation for low-confidence skills with automatic flags for human audit queues.
               </p>
             </div>
           </div>

@@ -16,7 +16,7 @@ router = APIRouter()
     response_model=ResumeOptimizationReport,
     status_code=status.HTTP_200_OK,
     summary="Generate personalized resume optimization recommendations",
-    description="Analyzes Job & Resume profiles and uses Mistral LLM to generate ATS and section-level recommendations.",
+    description="Analyzes Job & Resume profiles and uses Gemini LLM to generate ATS and section-level recommendations.",
 )
 async def generate_recommendations(
     payload: DirectCompatibilityRequest,
