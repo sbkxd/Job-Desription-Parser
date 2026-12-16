@@ -133,7 +133,10 @@ export class ApiService {
     const query = params ? '?' + new URLSearchParams(params).toString() : '';
     const headers: Record<string, string> = {};
     if (token) headers['Authorization'] = `Bearer ${token}`;
-    const response = await fetch(`${API_BASE_URL}/applications${query}`, { headers });
+    const response = await fetch(`${API_BASE_URL}/applications${query}`, {
+      headers,
+      credentials: 'include',
+    });
     if (!response.ok) throw new Error(`Failed to fetch applications: ${response.statusText}`);
     return response.json();
   }
@@ -141,7 +144,10 @@ export class ApiService {
   static async getApplicationSummary(token?: string) {
     const headers: Record<string, string> = {};
     if (token) headers['Authorization'] = `Bearer ${token}`;
-    const response = await fetch(`${API_BASE_URL}/applications/summary`, { headers });
+    const response = await fetch(`${API_BASE_URL}/applications/summary`, {
+      headers,
+      credentials: 'include',
+    });
     if (!response.ok) throw new Error(`Failed to fetch summary: ${response.statusText}`);
     return response.json();
   }
@@ -157,6 +163,7 @@ export class ApiService {
     const response = await fetch(`${API_BASE_URL}/applications/${id}/status`, {
       method: 'PATCH',
       headers,
+      credentials: 'include',
       body: JSON.stringify({ new_status: newStatus, notes }),
     });
     if (!response.ok) {
@@ -172,6 +179,7 @@ export class ApiService {
     const response = await fetch(`${API_BASE_URL}/applications/agent`, {
       method: 'POST',
       headers,
+      credentials: 'include',
       body: JSON.stringify({ message, thread_id: threadId }),
     });
     if (!response.ok) {
@@ -184,7 +192,10 @@ export class ApiService {
   static async downloadApplicationsExport(format: 'csv' | 'xlsx', token?: string) {
     const headers: Record<string, string> = {};
     if (token) headers['Authorization'] = `Bearer ${token}`;
-    const response = await fetch(`${API_BASE_URL}/applications/export/${format}`, { headers });
+    const response = await fetch(`${API_BASE_URL}/applications/export/${format}`, {
+      headers,
+      credentials: 'include',
+    });
     if (!response.ok) throw new Error(`Export failed: ${response.statusText}`);
     return response.blob();
   }

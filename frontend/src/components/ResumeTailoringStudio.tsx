@@ -25,7 +25,6 @@ interface TailoringSession {
 }
 
 export default function ResumeTailoringStudio() {
-  const [token, setToken] = useState('');
   const [masterResumeId, setMasterResumeId] = useState('master-resume-1');
   const [jobTitle, setJobTitle] = useState('');
   const [jobDescription, setJobDescription] = useState('');
@@ -36,17 +35,16 @@ export default function ResumeTailoringStudio() {
 
   const authHeaders = (): Record<string, string> => ({
     'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
   });
 
   const handleStart = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token) return;
     setLoading(true);
     setError(null);
     try {
       const res = await fetch(`${API_BASE_URL}/tailoring/sessions`, {
         method: 'POST',
+        credentials: 'include',
         headers: authHeaders(),
         body: JSON.stringify({
           master_resume_id: masterResumeId,
@@ -65,7 +63,7 @@ export default function ResumeTailoringStudio() {
   };
 
   const handleStrategyDecision = async (approved: boolean) => {
-    if (!session || !token) return;
+    if (!session) return;
     setLoading(true);
     setError(null);
     try {
@@ -73,6 +71,7 @@ export default function ResumeTailoringStudio() {
         `${API_BASE_URL}/tailoring/sessions/${session.id}/strategy/approve`,
         {
           method: 'POST',
+          credentials: 'include',
           headers: authHeaders(),
           body: JSON.stringify({ approved }),
         }
@@ -87,7 +86,7 @@ export default function ResumeTailoringStudio() {
   };
 
   const handleFinalDecision = async (approved: boolean) => {
-    if (!session || !token) return;
+    if (!session) return;
     setLoading(true);
     setError(null);
     try {
@@ -95,6 +94,7 @@ export default function ResumeTailoringStudio() {
         `${API_BASE_URL}/tailoring/sessions/${session.id}/final/approve`,
         {
           method: 'POST',
+          credentials: 'include',
           headers: authHeaders(),
           body: JSON.stringify({ approved }),
         }
@@ -109,10 +109,9 @@ export default function ResumeTailoringStudio() {
   };
 
   const handleDownload = async (artifact: ArtifactItem) => {
-    if (!token) return;
     const res = await fetch(
       `${API_BASE_URL}/tailoring/artifacts/${artifact.id}/download`,
-      { headers: { Authorization: `Bearer ${token}` } }
+      { credentials: 'include' }
     );
     if (!res.ok) {
       setError(`Download failed: ${res.statusText}`);
@@ -141,13 +140,6 @@ export default function ResumeTailoringStudio() {
             Evidence-Backed Resume Tailoring
           </h3>
         </div>
-        <input
-          type="password"
-          placeholder="Bearer JWT Token"
-          value={token}
-          onChange={(e) => setToken(e.target.value)}
-          className="rounded-lg border border-border-dark bg-[#111113] px-3 py-1.5 text-xs text-white"
-        />
       </div>
 
       {error && (
@@ -193,7 +185,7 @@ export default function ResumeTailoringStudio() {
           />
           <button
             type="submit"
-            disabled={loading || !token}
+            disabled={loading}
             className="rounded-lg bg-accent-primary px-4 py-2 text-xs font-semibold text-white disabled:opacity-40"
           >
             {loading ? 'Running Strategist...' : 'Start Tailoring'}

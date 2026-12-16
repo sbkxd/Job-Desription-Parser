@@ -40,7 +40,6 @@ interface AgentExecutionResult {
 }
 
 export default function ApplicationTracker() {
-  const [token, setToken] = useState<string>('');
   const [applications, setApplications] = useState<ApplicationItem[]>([]);
   const [summary, setSummary] = useState<SummaryStats | null>(null);
   const [search, setSearch] = useState<string>('');
@@ -54,7 +53,6 @@ export default function ApplicationTracker() {
   const [agentResult, setAgentResult] = useState<AgentExecutionResult | null>(null);
 
   const loadTracker = useCallback(async () => {
-    if (!token) return;
     setLoading(true);
     setError(null);
     try {
@@ -63,8 +61,8 @@ export default function ApplicationTracker() {
       if (statusFilter) params.status = statusFilter;
 
       const [appsData, summaryData] = await Promise.all([
-        ApiService.listApplications(token, params),
-        ApiService.getApplicationSummary(token),
+        ApiService.listApplications(undefined, params),
+        ApiService.getApplicationSummary(undefined),
       ]);
       setApplications(appsData);
       setSummary(summaryData);
@@ -73,23 +71,21 @@ export default function ApplicationTracker() {
     } finally {
       setLoading(false);
     }
-  }, [token, search, statusFilter]);
+  }, [search, statusFilter]);
 
   useEffect(() => {
-    if (token) {
-      void loadTracker();
-    }
-  }, [token, loadTracker]);
+    void loadTracker();
+  }, [loadTracker]);
 
   const handleAgentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!agentMessage.trim() || !token) return;
+    if (!agentMessage.trim()) return;
     setAgentLoading(true);
     setError(null);
     try {
       const res: AgentExecutionResult = await ApiService.runApplicationAgent(
         agentMessage.trim(),
-        token,
+        undefined,
         agentThreadId
       );
       setAgentResult(res);
@@ -104,9 +100,8 @@ export default function ApplicationTracker() {
   };
 
   const handleExport = async (format: 'csv' | 'xlsx') => {
-    if (!token) return;
     try {
-      const blob = await ApiService.downloadApplicationsExport(format, token);
+      const blob = await ApiService.downloadApplicationsExport(format);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -131,26 +126,17 @@ export default function ApplicationTracker() {
           <h3 className="text-2xl font-extrabold text-white">Application Tracker</h3>
         </div>
         <div className="flex items-center gap-2">
-          <input
-            type="password"
-            placeholder="Bearer JWT Token"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            className="rounded-lg border border-border-dark bg-[#111113] px-3 py-1.5 text-xs text-white focus:outline-none focus:border-accent-primary"
-          />
           <button
             type="button"
             onClick={() => void handleExport('csv')}
-            disabled={!token}
-            className="rounded-lg border border-border-dark px-3 py-1.5 text-xs text-text-secondary hover:text-white disabled:opacity-40"
+            className="rounded-lg border border-border-dark px-3 py-1.5 text-xs text-text-secondary hover:text-white"
           >
             Export CSV
           </button>
           <button
             type="button"
             onClick={() => void handleExport('xlsx')}
-            disabled={!token}
-            className="rounded-lg border border-border-dark px-3 py-1.5 text-xs text-text-secondary hover:text-white disabled:opacity-40"
+            className="rounded-lg border border-border-dark px-3 py-1.5 text-xs text-text-secondary hover:text-white"
           >
             Export XLSX
           </button>
@@ -198,7 +184,7 @@ export default function ApplicationTracker() {
           />
           <button
             type="submit"
-            disabled={agentLoading || !token}
+            disabled={agentLoading}
             className="rounded-lg bg-accent-primary px-4 py-2 text-xs font-semibold text-white disabled:opacity-40"
           >
             {agentLoading ? 'Running...' : 'Ask Landr'}
@@ -266,7 +252,7 @@ export default function ApplicationTracker() {
             ) : applications.length === 0 ? (
               <tr>
                 <td colSpan={6} className="px-4 py-6 text-center text-text-secondary">
-                  {token ? 'No tracked applications found.' : 'Enter your Bearer JWT token to load your tracker.'}
+                  No tracked applications found.
                 </td>
               </tr>
             ) : (

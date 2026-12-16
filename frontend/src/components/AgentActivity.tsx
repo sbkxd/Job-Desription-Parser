@@ -18,18 +18,16 @@ interface ExecutionRecord {
 }
 
 export default function AgentActivity() {
-  const [token, setToken] = useState('');
   const [executions, setExecutions] = useState<ExecutionRecord[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadExecutions = useCallback(async () => {
-    if (!token) return;
     setLoading(true);
     setError(null);
     try {
       const res = await fetch(`${API_BASE_URL}/orchestration/executions`, {
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: 'include',
       });
       if (!res.ok) throw new Error(`Failed to fetch executions: ${res.statusText}`);
       setExecutions(await res.json());
@@ -38,13 +36,11 @@ export default function AgentActivity() {
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, []);
 
   useEffect(() => {
-    if (token) {
-      void loadExecutions();
-    }
-  }, [token, loadExecutions]);
+    void loadExecutions();
+  }, [loadExecutions]);
 
   return (
     <section
@@ -59,17 +55,10 @@ export default function AgentActivity() {
           <h3 className="text-2xl font-extrabold text-white">Agent Activity</h3>
         </div>
         <div className="flex items-center gap-2">
-          <input
-            type="password"
-            placeholder="Bearer JWT Token"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            className="rounded-lg border border-border-dark bg-[#111113] px-3 py-1.5 text-xs text-white"
-          />
           <button
             type="button"
             onClick={() => void loadExecutions()}
-            disabled={!token || loading}
+            disabled={loading}
             className="rounded-lg border border-border-dark px-3 py-1.5 text-xs text-text-secondary hover:text-white disabled:opacity-40"
           >
             {loading ? 'Refreshing...' : 'Refresh'}
@@ -98,9 +87,7 @@ export default function AgentActivity() {
             {executions.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-4 py-6 text-center text-text-secondary">
-                  {token
-                    ? 'No agent executions recorded yet.'
-                    : 'Enter your Bearer JWT token to view live agent activity.'}
+                  No agent executions recorded yet.
                 </td>
               </tr>
             ) : (
