@@ -107,3 +107,5 @@ api_keys.json
 
 # Temporary Ingested Files
 uploads/
+.neon
+node_modules/

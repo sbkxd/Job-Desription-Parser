@@ -446,10 +446,25 @@ def test_orchestration_api_auth_and_checkpointer_guard() -> None:
     mock_db = _make_mock_session()
     app.dependency_overrides[get_db_session] = lambda: mock_db
     try:
+        import os
+        from datetime import datetime, timedelta, timezone
+
+        import jwt as pyjwt
+
+        from app.config.settings import get_settings
+
+        os.environ["JWT_SECRET_KEY"] = "test-secret-key-at-least-32-bytes-long"
+        get_settings.cache_clear()
+        settings = get_settings()
+        token = pyjwt.encode(
+            {"sub": "alice", "exp": datetime.now(timezone.utc) + timedelta(minutes=10)},
+            settings.JWT_SECRET_KEY,
+            algorithm=settings.JWT_ALGORITHM,
+        )
         app.state.checkpointer_manager = None
         resp = client.post(
             "/api/v1/orchestration/workflows/start",
-            headers={"X-User-Id": "alice"},
+            headers={"Authorization": f"Bearer {token}"},
             json={"user_request": "test"},
         )
         assert resp.status_code == 503

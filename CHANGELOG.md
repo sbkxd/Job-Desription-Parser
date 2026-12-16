@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added (Phase 4 - Agentic Resume Tailoring)
+- **Evidence & Provenance**: `ResumeFact`, `TailoringSession`, `TailoringStrategy`, `TailoredResume`, and `ResumeArtifact` models in `app/models/models.py` with Alembic migration `e4f5a6b7c8d9_add_resume_tailoring_models.py` (applied to Neon PostgreSQL).
+- **Deterministic Evidence Validation**: `EvidenceValidationService` in `app/tailoring/evidence.py` ensuring every generated claim references owned, valid `ResumeFact` records or user-approved clarifications.
+- **Controlled LaTeX & PDF Validation**: Jinja2 single-column ATS template (`ats_classic`), LaTeX special-character escaping, URL validation in `app/tailoring/latex.py`, and PyMuPDF `fitz` validation in `app/tailoring/pdf_validator.py`.
+- **LangGraph 3-Agent Workflow**: `app/agents/resume_tailoring/` (Strategist -> Approval A `interrupt()` -> Writer -> Evidence Validation -> QA Auditor with correction loop -> Approval B `interrupt()` -> LaTeX/PDF).
+- **API & Frontend**: `/api/v1/tailoring/*` endpoints in `app/api/v1/endpoints/tailoring.py` and `frontend/src/components/ResumeTailoringStudio.tsx`.
+
+### Added (Phase 3 - Agentic Job Application Manager)
+- **Cryptographic JWT Authentication**: `PyJWT` verification in `app/api/dependencies/auth.py` with `JWT_SECRET_KEY`, `JWT_ALGORITHM`, `JWT_ISSUER`, `JWT_AUDIENCE`, and explicit `ALLOW_DEV_AUTH_BYPASS` guard (disabled by default and outside `APP_ENV=local`).
+- **Application Data Model**: `JobApplication` (`uq_job_applications_user_job`), `ApplicationStatus` enum, and immutable `ApplicationStatusEvent` in `app/models/models.py` with Alembic migration `d3e4f5a6b7c8_add_job_application_models.py`.
+- **Application Lifecycle & Intake**: `app/applications/lifecycle.py` (explicit transition matrix), `app/applications/intake.py` (layered duplicate detection: job ID, canonical URL, source job ID, normalized company+title), `app/applications/service.py` (CRUD, filtering, portfolio summary, history), and `app/applications/export.py` (CSV & XLSX with formula-injection sanitization).
+- **Job Application Manager Agent**: `app/agents/application_manager/` (LangGraph subgraph with 15+ natural-language intents, `CentralToolRegistry` integration, `GeminiProvider` structured intent classification, result verification, and `ExecutionMonitorService` audit trail).
+- **API & Frontend**: `/api/v1/applications/*` endpoints in `app/api/v1/endpoints/applications.py` and `frontend/src/components/ApplicationTracker.tsx`.
+
 ## [0.17.0] - 2026-12-16
 
 ### Added

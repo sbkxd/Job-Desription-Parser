@@ -6,6 +6,8 @@ import Hero from '../components/Hero';
 import InputSection from '../components/InputSection';
 import PipelineVisualizer from '../components/PipelineVisualizer';
 import ResultsDashboard from '../components/ResultsDashboard';
+import ApplicationTracker from '../components/ApplicationTracker';
+import ResumeTailoringStudio from '../components/ResumeTailoringStudio';
 import Footer from '../components/Footer';
 
 export default function Home() {
@@ -31,6 +33,12 @@ export default function Home() {
 
         {/* Final Report Dashboard */}
         <ResultsDashboard />
+
+        {/* Landr Application Tracker & Natural-Language Agent */}
+        <ApplicationTracker />
+
+        {/* Landr Resume Tailoring Studio */}
+        <ResumeTailoringStudio />
 
         {/* Core Features Overview Section (Required navigation anchors) */}
         <section id="features-section" className="mx-auto max-w-5xl px-4 py-16 border-t border-border-dark scroll-mt-20">

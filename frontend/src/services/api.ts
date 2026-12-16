@@ -128,4 +128,64 @@ export class ApiService {
 
     return response.json();
   }
+
+  static async listApplications(token?: string, params?: Record<string, string>) {
+    const query = params ? '?' + new URLSearchParams(params).toString() : '';
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const response = await fetch(`${API_BASE_URL}/applications${query}`, { headers });
+    if (!response.ok) throw new Error(`Failed to fetch applications: ${response.statusText}`);
+    return response.json();
+  }
+
+  static async getApplicationSummary(token?: string) {
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const response = await fetch(`${API_BASE_URL}/applications/summary`, { headers });
+    if (!response.ok) throw new Error(`Failed to fetch summary: ${response.statusText}`);
+    return response.json();
+  }
+
+  static async updateApplicationStatus(
+    id: string,
+    newStatus: string,
+    token?: string,
+    notes?: string
+  ) {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const response = await fetch(`${API_BASE_URL}/applications/${id}/status`, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ new_status: newStatus, notes }),
+    });
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({ detail: response.statusText }));
+      throw new Error(err.detail || 'Status update failed');
+    }
+    return response.json();
+  }
+
+  static async runApplicationAgent(message: string, token?: string, threadId?: string) {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const response = await fetch(`${API_BASE_URL}/applications/agent`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ message, thread_id: threadId }),
+    });
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({ detail: response.statusText }));
+      throw new Error(err.detail || 'Agent request failed');
+    }
+    return response.json();
+  }
+
+  static async downloadApplicationsExport(format: 'csv' | 'xlsx', token?: string) {
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const response = await fetch(`${API_BASE_URL}/applications/export/${format}`, { headers });
+    if (!response.ok) throw new Error(`Export failed: ${response.statusText}`);
+    return response.blob();
+  }
 }

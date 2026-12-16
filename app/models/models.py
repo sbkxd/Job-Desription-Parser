@@ -622,3 +622,205 @@ class ApplicationStatusEvent(Base):
             "event_timestamp",
         ),
     )
+
+
+# ---------------------------------------------------------------------------
+# Phase 4: Agentic Resume Tailoring & Evidence Provenance Models
+# ---------------------------------------------------------------------------
+
+
+class ResumeFact(Base):
+    """Immutable extracted resume fact or user-approved clarification."""
+
+    __tablename__ = "resume_facts"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[str] = mapped_column(String(256), nullable=False)
+    source_resume_id: Mapped[str] = mapped_column(String(256), nullable=False)
+    original_text: Mapped[str] = mapped_column(Text, nullable=False)
+    normalized_interpretation: Mapped[str] = mapped_column(Text, nullable=False)
+    fact_category: Mapped[str] = mapped_column(String(64), nullable=False)
+    original_section: Mapped[str] = mapped_column(String(128), nullable=False)
+    confidence_score: Mapped[float | None] = mapped_column(nullable=True)
+    is_user_clarification: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False
+    )
+    parent_fact_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("resume_facts.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    extraction_metadata: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON, nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    __table_args__ = (
+        Index("ix_resume_facts_user_resume", "user_id", "source_resume_id"),
+        Index("ix_resume_facts_category", "fact_category"),
+    )
+
+
+class TailoringSession(Base):
+    """Persistent state for a resume tailoring workflow."""
+
+    __tablename__ = "tailoring_sessions"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[str] = mapped_column(String(256), nullable=False)
+    master_resume_id: Mapped[str] = mapped_column(String(256), nullable=False)
+    job_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("jobs.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    thread_id: Mapped[str] = mapped_column(String(256), nullable=False)
+    status: Mapped[str] = mapped_column(String(64), default="RUNNING", nullable=False)
+    current_stage: Mapped[str] = mapped_column(
+        String(64), default="INIT", nullable=False
+    )
+    strategy_approval_status: Mapped[str] = mapped_column(
+        String(64), default="PENDING", nullable=False
+    )
+    final_approval_status: Mapped[str] = mapped_column(
+        String(64), default="PENDING", nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    strategies: Mapped[list["TailoringStrategy"]] = relationship(
+        "TailoringStrategy",
+        back_populates="session",
+        cascade="all, delete-orphan",
+    )
+    tailored_resumes: Mapped[list["TailoredResume"]] = relationship(
+        "TailoredResume",
+        back_populates="session",
+        cascade="all, delete-orphan",
+    )
+
+    __table_args__ = (
+        Index("ix_tailoring_sessions_user_id", "user_id"),
+        Index("ix_tailoring_sessions_thread_id", "thread_id"),
+    )
+
+
+class TailoringStrategy(Base):
+    """Versioned tailoring strategy produced by Agent A."""
+
+    __tablename__ = "tailoring_strategies"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    tailoring_session_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("tailoring_sessions.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    structured_strategy: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    candidate_feedback: Mapped[str | None] = mapped_column(Text, nullable=True)
+    approval_status: Mapped[str] = mapped_column(
+        String(64), default="PENDING", nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    session: Mapped["TailoringSession"] = relationship(
+        "TailoringSession", back_populates="strategies"
+    )
+
+
+class TailoredResume(Base):
+    """Versioned tailored resume content with evidence references and QA report."""
+
+    __tablename__ = "tailored_resumes"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[str] = mapped_column(String(256), nullable=False)
+    tailoring_session_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("tailoring_sessions.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    job_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("jobs.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    structured_content: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    evidence_references: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    qa_status: Mapped[str] = mapped_column(
+        String(64), default="PENDING", nullable=False
+    )
+    qa_report: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    approval_status: Mapped[str] = mapped_column(
+        String(64), default="PENDING", nullable=False
+    )
+    template_id: Mapped[str] = mapped_column(
+        String(64), default="ats_classic", nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    session: Mapped["TailoringSession"] = relationship(
+        "TailoringSession", back_populates="tailored_resumes"
+    )
+    artifacts: Mapped[list["ResumeArtifact"]] = relationship(
+        "ResumeArtifact",
+        back_populates="tailored_resume",
+        cascade="all, delete-orphan",
+    )
+
+    __table_args__ = (Index("ix_tailored_resumes_user_id", "user_id"),)
+
+
+class ResumeArtifact(Base):
+    """Generated and validated resume artifact (.tex or .pdf)."""
+
+    __tablename__ = "resume_artifacts"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    tailored_resume_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("tailored_resumes.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    artifact_type: Mapped[str] = mapped_column(String(16), nullable=False)
+    storage_path: Mapped[str] = mapped_column(String(1024), nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(128), nullable=False)
+    file_size: Mapped[int] = mapped_column(Integer, nullable=False)
+    validation_status: Mapped[str] = mapped_column(
+        String(64), default="PENDING", nullable=False
+    )
+    validation_report: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON, nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    tailored_resume: Mapped["TailoredResume"] = relationship(
+        "TailoredResume", back_populates="artifacts"
+    )
